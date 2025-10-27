@@ -27,7 +27,7 @@ const Bank = ({ openModal, closeModal }: BankProps) => {
   const algodConfig = getAlgodConfigFromViteEnvironment()
   const indexerConfig = getIndexerConfigFromViteEnvironment()
   const algorand = useMemo(() => AlgorandClient.fromConfig({ algodConfig, indexerConfig }), [algodConfig, indexerConfig])
-  const [appId, setAppId] = useState<number | ''>(0)
+  const [appId, setAppId] = useState<number | ''>(1002)
   const [deploying, setDeploying] = useState<boolean>(false)
   const [depositAmount, setDepositAmount] = useState<string>('')
   const [memo, setMemo] = useState<string>('')
@@ -287,81 +287,266 @@ const Bank = ({ openModal, closeModal }: BankProps) => {
   }
 
   return (
-    <dialog id="bank_modal" className={`modal ${openModal ? 'modal-open' : ''} bg-slate-200`}>
-      <form method="dialog" className="modal-box max-w-3xl">
-        <h3 className="font-bold text-lg">Bank Contract</h3>
-        <div className="mt-2 flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <label className="text-sm">Application ID</label>
-            <input className="input input-bordered" type="number" value={appId} onChange={(e) => setAppId(e.target.value === '' ? '' : Number(e.target.value))} placeholder="Enter deployed Bank App ID" />
-            {appAddress && (
-              <div className="alert alert-info text-xs break-all">App Address: {appAddress}</div>
-            )}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <div className="flex flex-col gap-2 p-4 rounded-lg bg-white">
-              <div className="font-semibold">Deploy (optional)</div>
-              <button className={`btn btn-accent ${deploying ? 'loading' : ''}`} disabled={deploying || !activeAddress} onClick={(e) => { e.preventDefault(); void deployContract() }}>Deploy Bank</button>
-              <p className="text-xs text-gray-500">Or enter an existing App ID above.</p>
+    <dialog id="bank_modal" className={`modal ${openModal ? 'modal-open' : ''} bg-black/50`}>
+      <form method="dialog" className="modal-box max-w-6xl w-full h-[90vh] p-0 bg-gradient-to-br from-slate-50 to-slate-100">
+        {/* Header */}
+        <div className="sticky top-0 z-10 bg-white border-b border-slate-200 px-6 py-4 rounded-t-2xl">
+          <div className="flex items-center justify-between">
+            <div>
+              <h3 className="text-2xl font-bold text-slate-800">Bank Dashboard</h3>
+              <p className="text-sm text-slate-600 mt-1">Algorand Smart Contract Banking Interface</p>
             </div>
-            <div className="flex flex-col gap-2 p-4 rounded-lg bg-white">
-              <div className="font-semibold">Deposit</div>
-              <input className="input input-bordered" placeholder="Memo (optional)" value={memo} onChange={(e) => setMemo(e.target.value)} />
-              <input className="input input-bordered" placeholder="Amount (Algos)" type="number" step="0.000001" value={depositAmount} onChange={(e) => setDepositAmount(e.target.value)} />
-              <button className={`btn btn-primary ${loading ? 'loading' : ''}`} disabled={loading || !activeAddress || !appId} onClick={(e) => { e.preventDefault(); void deposit() }}>Deposit</button>
+            <button 
+              className="btn btn-sm btn-circle btn-ghost text-slate-500 hover:text-slate-700" 
+              onClick={closeModal}
+              disabled={loading}
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div className="flex-1 overflow-y-auto p-6">
+          {/* App Configuration Section */}
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6 mb-6">
+            <h4 className="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+              <span className="w-2 h-2 bg-blue-500 rounded-full mr-3"></span>
+              Application Configuration
+            </h4>
+            
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Application ID</label>
+                  <input 
+                    className="input input-bordered w-full focus:ring-2 focus:ring-blue-500 focus:border-blue-500" 
+                    type="number" 
+                    value={appId} 
+                    onChange={(e) => setAppId(e.target.value === '' ? '' : Number(e.target.value))} 
+                    placeholder="Enter deployed Bank App ID" 
+                  />
+                </div>
+                
+                {appAddress && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <label className="block text-sm font-medium text-blue-800 mb-2">Application Address</label>
+                    <div className="text-sm text-blue-700 break-all font-mono bg-white p-2 rounded border">
+                      {appAddress}
+                    </div>
+                  </div>
+                )}
+              </div>
+              
+              <div className="flex flex-col justify-center">
+                <div className="bg-slate-50 rounded-lg p-4 border border-slate-200">
+                  <h5 className="font-medium text-slate-700 mb-2">Deploy New Contract</h5>
+                  <button 
+                    className={`btn btn-accent w-full ${deploying ? 'loading' : ''}`} 
+                    disabled={deploying || !activeAddress} 
+                    onClick={(e) => { e.preventDefault(); void deployContract() }}
+                  >
+                    {deploying ? 'Deploying...' : 'Deploy Bank Contract'}
+                  </button>
+                  <p className="text-xs text-slate-500 mt-2 text-center">Or enter an existing App ID above</p>
+                </div>
+              </div>
             </div>
-            <div className="flex flex-col gap-2 p-4 rounded-lg bg-white">
-              <div className="font-semibold">Withdraw</div>
-              <input className="input input-bordered" placeholder="Amount (Algos)" type="number" step="0.000001" value={withdrawAmount} onChange={(e) => setWithdrawAmount(e.target.value)} />
-              <button className={`btn btn-secondary ${loading ? 'loading' : ''}`} disabled={loading || !activeAddress || !appId} onClick={(e) => { e.preventDefault(); void withdraw() }}>Withdraw</button>
+          </div>
+
+          {/* Action Panels */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+            {/* Deposit Panel */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h4 className="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                <span className="w-2 h-2 bg-green-500 rounded-full mr-3"></span>
+                Deposit Funds
+              </h4>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Memo (Optional)</label>
+                  <input 
+                    className="input input-bordered w-full focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                    placeholder="Add a memo for this deposit" 
+                    value={memo} 
+                    onChange={(e) => setMemo(e.target.value)} 
+                  />
+                </div>
+                
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Amount (ALGO)</label>
+                  <input 
+                    className="input input-bordered w-full focus:ring-2 focus:ring-green-500 focus:border-green-500" 
+                    placeholder="0.000000" 
+                    type="number" 
+                    step="0.000001" 
+                    value={depositAmount} 
+                    onChange={(e) => setDepositAmount(e.target.value)} 
+                  />
+                </div>
+                
+                <button 
+                  className={`btn btn-primary w-full ${loading ? 'loading' : ''}`} 
+                  disabled={loading || !activeAddress || !appId} 
+                  onClick={(e) => { e.preventDefault(); void deposit() }}
+                >
+                  {loading ? 'Processing...' : 'Deposit ALGO'}
+                </button>
+              </div>
+            </div>
+
+            {/* Withdraw Panel */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-6">
+              <h4 className="text-lg font-semibold text-slate-800 mb-4 flex items-center">
+                <span className="w-2 h-2 bg-orange-500 rounded-full mr-3"></span>
+                Withdraw Funds
+              </h4>
+              
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-sm font-medium text-slate-700 mb-2">Amount (ALGO)</label>
+                  <input 
+                    className="input input-bordered w-full focus:ring-2 focus:ring-orange-500 focus:border-orange-500" 
+                    placeholder="0.000000" 
+                    type="number" 
+                    step="0.000001" 
+                    value={withdrawAmount} 
+                    onChange={(e) => setWithdrawAmount(e.target.value)} 
+                  />
+                </div>
+                
+                <button 
+                  className={`btn btn-secondary w-full ${loading ? 'loading' : ''}`} 
+                  disabled={loading || !activeAddress || !appId} 
+                  onClick={(e) => { e.preventDefault(); void withdraw() }}
+                >
+                  {loading ? 'Processing...' : 'Withdraw ALGO'}
+                </button>
+              </div>
             </div>
           </div>
 
-          <div className="divider">Statements</div>
-          <div className="max-h-56 overflow-auto bg-white rounded-lg p-2">
-            {statements.length === 0 ? (
-              <div className="text-sm text-gray-500">No transactions found.</div>
-            ) : (
-              <ul className="text-sm">
-                {statements.map((s) => (
-                  <li key={s.id} className="py-1 flex justify-between items-center border-b last:border-0">
-                    <span className={s.type === 'deposit' ? 'text-emerald-600' : 'text-amber-700'}>{s.type}</span>
-                    <span>round {s.round}</span>
-                    {/* <span>{s.amount} Algos</span> */}
-                    <a 
-                      href={`https://lora.algokit.io/testnet/transaction/${s.id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-blue-600 hover:text-blue-800 underline text-xs"
-                    >
-                      View
-                    </a>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {/* Status Area */}
+          {loading && (
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+              <div className="flex items-center">
+                <div className="loading loading-spinner loading-sm text-blue-600 mr-3"></div>
+                <span className="text-blue-800 font-medium">Processing transaction...</span>
+              </div>
+            </div>
+          )}
 
-          <div className="divider">Depositors</div>
-          <div className="max-h-56 overflow-auto bg-white rounded-lg p-2">
-            {depositors.length === 0 ? (
-              <div className="text-sm text-gray-500">No depositors yet.</div>
-            ) : (
-              <ul className="text-sm">
-                {depositors.map((d) => (
-                  <li key={d.address} className="py-1 flex justify-between border-b last:border-0">
-                    <span className="truncate mr-2">{d.address}</span>
-                    <span>{d.amount} Algos</span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+          {/* Data Tables */}
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+            {/* Statements Table */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+              <div className="p-6 border-b border-slate-200">
+                <h4 className="text-lg font-semibold text-slate-800 flex items-center">
+                  <span className="w-2 h-2 bg-purple-500 rounded-full mr-3"></span>
+                  Transaction Statements
+                </h4>
+                <p className="text-sm text-slate-600 mt-1">Your recent deposits and withdrawals</p>
+              </div>
+              
+              <div className="max-h-80 overflow-y-auto">
+                {statements.length === 0 ? (
+                  <div className="p-6 text-center text-slate-500">
+                    <div className="text-4xl mb-2">📊</div>
+                    <p>No transactions found</p>
+                    <p className="text-sm">Your transaction history will appear here</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {statements.map((s) => (
+                      <div key={s.id} className="p-4 hover:bg-slate-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center space-x-3">
+                            <div className={`w-3 h-3 rounded-full ${s.type === 'deposit' ? 'bg-green-500' : 'bg-orange-500'}`}></div>
+                            <div>
+                              <span className={`font-medium capitalize ${s.type === 'deposit' ? 'text-green-700' : 'text-orange-700'}`}>
+                                {s.type}
+                              </span>
+                              <p className="text-sm text-slate-600">Round {s.round}</p>
+                            </div>
+                          </div>
+                          <a 
+                            href={`https://lora.algokit.io/testnet/transaction/${s.id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="btn btn-sm btn-outline btn-primary"
+                          >
+                            View on Explorer
+                          </a>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
 
-          <div className="modal-action">
-            <button className="btn" onClick={closeModal} disabled={loading}>Close</button>
-            <button className="btn btn-outline" onClick={(e) => { e.preventDefault(); void refreshStatements(); void refreshDepositors() }}>Refresh</button>
+            {/* Depositors Table */}
+            <div className="bg-white rounded-xl shadow-sm border border-slate-200">
+              <div className="p-6 border-b border-slate-200">
+                <h4 className="text-lg font-semibold text-slate-800 flex items-center">
+                  <span className="w-2 h-2 bg-indigo-500 rounded-full mr-3"></span>
+                  Depositors
+                </h4>
+                <p className="text-sm text-slate-600 mt-1">Current account balances</p>
+              </div>
+              
+              <div className="max-h-80 overflow-y-auto">
+                {depositors.length === 0 ? (
+                  <div className="p-6 text-center text-slate-500">
+                    <div className="text-4xl mb-2">👥</div>
+                    <p>No depositors yet</p>
+                    <p className="text-sm">Account balances will appear here</p>
+                  </div>
+                ) : (
+                  <div className="divide-y divide-slate-200">
+                    {depositors.map((d) => (
+                      <div key={d.address} className="p-4 hover:bg-slate-50 transition-colors">
+                        <div className="flex items-center justify-between">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm font-mono text-slate-600 truncate">
+                              {d.address}
+                            </p>
+                          </div>
+                          <div className="ml-4 flex-shrink-0">
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-sm font-medium bg-indigo-100 text-indigo-800">
+                              {d.amount} ALGO
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Actions */}
+        <div className="sticky bottom-0 bg-white border-t border-slate-200 px-6 py-4 rounded-b-2xl">
+          <div className="flex items-center justify-between">
+            <button 
+              className="btn btn-outline" 
+              onClick={(e) => { e.preventDefault(); void refreshStatements(); void refreshDepositors() }}
+              disabled={loading}
+            >
+              <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Refresh Data
+            </button>
+            <button 
+              className="btn btn-primary" 
+              onClick={closeModal} 
+              disabled={loading}
+            >
+              Close Dashboard
+            </button>
           </div>
         </div>
       </form>

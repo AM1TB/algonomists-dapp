@@ -13,7 +13,7 @@ interface AppCallsInterface {
 const AppCalls = ({ openModal, setModalState }: AppCallsInterface) => {
   const [loading, setLoading] = useState<boolean>(false)
   // Fixed deployed application ID so users don't need to deploy repeatedly
-  const FIXED_APP_ID = 747652603
+  const FIXED_APP_ID = 1003
   const [appId, setAppId] = useState<number | null>(FIXED_APP_ID)
   const [currentCount, setCurrentCount] = useState<number>(0)
   const { enqueueSnackbar } = useSnackbar()
